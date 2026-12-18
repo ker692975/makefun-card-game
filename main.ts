@@ -33,7 +33,18 @@ function sha256File(path: string): string {
 }
 
 function main(): void {
+  if (!existsSync(join(ROOT, 'game'))) {
+    console.error('game/ directory not found at', ROOT);
+    process.exit(1);
+  }
+  if (!existsSync(join(ROOT, 'screenshots'))) {
+    console.error('screenshots/ directory not found at', ROOT);
+    process.exit(1);
+  }
+
+  console.log('Clearing output directory:', OUT);
   clearDir(OUT);
+  console.log('Copying game/ and screenshots/');
   copyRecursive(join(ROOT, 'game'), join(OUT, 'game'));
   copyRecursive(join(ROOT, 'screenshots'), join(OUT, 'screenshots'));
 
@@ -50,11 +61,13 @@ function main(): void {
     dossier = buildDossier(OUT, caps);
   } catch (err) {
     console.error('buildDossier refused:', (err as Error).message);
+    if ((err as Error).limit) console.error('Limit hit:', (err as Error).limit);
     process.exit(1);
   }
 
   writeFileSync(join(OUT, 'dossier.json'), dossier);
-  console.log('dossier.json written, sha256:', sha256File(join(OUT, 'dossier.json')));
+  const hash = sha256File(join(OUT, 'dossier.json'));
+  console.log('dossier.json written, sha256:', hash);
 }
 
 main();
