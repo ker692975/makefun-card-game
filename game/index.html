@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brass &amp; Blossom — a garden duel of suns and tides</title>
+<meta name="viewport" content="width=1280, height=720">
+<style>
+:root {
+  --cream: #fdf6e3;
+  --cream-dark: #f5ecc8;
+  --ink: #2d2d2d;
+  --coral: #e86c5a;
+  --coral-dark: #c8503e;
+  --teal: #4aa5a0;
+  --teal-dark: #388883;
+  --green: #6ab06a;
+  --green-dark: #509050;
+  --plum: #9b59b6;
+  --plum-dark: #7d3f98;
+  --gold: #d4a843;
+  --gold-dark: #b89030;
+  --shadow: rgba(45, 45, 45, 0.18);
+  --shadow-strong: rgba(45, 45, 45, 0.28);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1280px; height: 720px; overflow: hidden; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--cream); color: var(--ink); }
+#stage { position: relative; width: 100%; height: 100%; background:
+  radial-gradient(ellipse 80% 60% at 50% 20%, #fff8e7 0%, transparent 70%),
+  radial-gradient(ellipse 60% 80% at 20% 80%, #e8f5f4 0%, transparent 60%),
+  radial-gradient(ellipse 60% 80% at 80% 80%, #f0e8f8 0%, transparent 60%),
+  var(--cream);
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(45,45,45,0.015) 2px, rgba(45,45,45,0.015) 4px),
+    repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(45,45,45,0.015) 2px, rgba(45,45,45,0.015) 4px);
+}
+.card {
+  position: relative; flex: none;
+  width: 112px; height: 168px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 18px var(--shadow), 0 2px 6px var(--shadow);
+  border: 2px solid var(--cream-dark);
+  display: flex; flex-direction: column;
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, opacity 0.15s;
+  cursor: pointer;
+  user-select: none;
+}
+.card.opp { width: 78px; height: 117px; border-radius: 11px; cursor: default; }
+.card:hover:not(.opp):not(.disabled):not(.played) { transform: translateY(-14px); box-shadow: 0 14px 30px var(--shadow-strong), 0 4px 10px var(--shadow); z-index: 10; }
+.card.selected { transform: translateY(-14px); box-shadow: 0 0 0 3px var(--gold), 0 14px 30px var(--shadow-strong); z-index: 10; }
+.card.disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.6); }
+.card.played { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.2s; }
+.card.flip { animation: flipIn 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes flipIn { 0% { transform: rotateY(90deg) scale(0.9); opacity: 0; } 100% { transform: rotateY(0) scale(1); opacity: 1; } }
+.card .value { position: absolute; top: 8px; left: 10px; font-size: 28px; font-weight: 800; line-height: 1; }
+.card.opp .value { top: 5px; left: 7px; font-size: 19px; }
+.card .value-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 64px; font-weight: 900; opacity: 0.12; pointer-events: none; }
+.card.opp .value-center { font-size: 42px; opacity: 0.1; }
+.card .glyph { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 56px; line-height: 1; text-shadow: 0 2px 4px var(--shadow); }
+.card.opp .glyph { font-size: 38px; }
+.card .suit-name { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+.card.opp .suit-name { bottom: 22px; font-size: 9px; }
+.card .cost { position: absolute; top: 8px; right: 10px; display: flex; gap: 2px; }
+.card.opp .cost { top: 5px; right: 6px; gap: 1px; }
+.card .pip { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: inset 0 -2px 4px var(--gold-dark), 0 1px 2px var(--shadow); }
+.card.opp .pip { width: 9px; height: 9px; }
+.card.suit-sun { --suit: var(--coral); --suit-dark: var(--coral-dark); }
+.card.suit-tide { --suit: var(--teal); --suit-dark: var(--teal-dark); }
+.card.suit-leaf { --suit: var(--green); --suit-dark: var(--green-dark); }
+.card.suit-moon { --suit: var(--plum); --suit-dark: var(--plum-dark); }
+.card .value { color: var(--suit); }
+.card .suit-name { color: var(--suit); }
+.card .glyph { color: var(--suit); }
+.card .pip { background: var(--suit); box-shadow: inset 0 -2px 4px var(--suit-dark), 0 1px 2px var(--shadow); }
+
+#opponent-hand { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 5; pointer-events: none; }
+#player-hand { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; z-index: 10; pointer-events: auto; }
+
+#table { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; gap: 40px; z-index: 8; pointer-events: none; }
+.table-slot { width: 112px; height: 168px; border-radius: 16px; background: rgba(255,255,255,0.6); border: 2px dashed var(--cream-dark); box-shadow: inset 0 0 20px rgba(45,45,45,0.06); display: flex; align-items: center; justify-content: center; }
+.table-slot .card { position: static; width: 112px; height: 168px; }
+
+#hud { position: absolute; top: 18px; left: 18px; right: 18px; display: flex; align-items: center; justify-content: space-between; z-index: 15; pointer-events: none; }
+.hud-life { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+.life-bar { width: 220px; height: 28px; background: var(--cream-dark); border-radius: 14px; border: 2px solid var(--ink); overflow: hidden; position: relative; box-shadow: inset 0 2px 6px var(--shadow); }
+.life-fill { height: 100%; border-radius: 12px; transition: width 0.35s ease-out; }
+.life-fill.p1 { background: linear-gradient(90deg, var(--coral), #f08a7a); }
+.life-fill.p2 { background: linear-gradient(90deg, var(--plum), #b87ae8); }
+.life-value { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 16px; font-weight: 800; color: var(--ink); text-shadow: 0 1px 2px rgba(255,255,255,0.6); pointer-events: none; }
+.life-label { font-size: 14px; font-weight: 700; color: var(--ink); }
+.hud-center { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.round-badge { font-size: 16px; font-weight: 800; color: var(--ink); background: rgba(255,255,255,0.9); padding: 4px 14px; border-radius: 20px; border: 2px solid var(--cream-dark); box-shadow: 0 2px 8px var(--shadow); }
+.score-row { display: flex; gap: 24px; font-size: 14px; font-weight: 700; }
+.score-item { display: flex; align-items: center; gap: 6px; }
+.score-item.p1 { color: var(--coral); }
+.score-item.p2 { color: var(--plum); }
+.hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
+.energy-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.energy-pips { display: flex; gap: 3px; }
+.energy-pip { width: 16px; height: 16px; border-radius: 50%; background: var(--cream-dark); border: 2px solid var(--gold); box-shadow: inset 0 -2px 4px var(--gold-dark); }
+.energy-pip.full { background: var(--gold); box-shadow: inset 0 -2px 4px var(--gold-dark), 0 0 8px var(--gold); }
+.chain-badge { font-size: 13px; font-weight: 800; color: var(--plum); background: rgba(155,89,182,0.12); padding: 3px 10px; border-radius: 16px; border: 2px solid var(--plum); display: none; }
+.chain-badge.show { display: inline-block; animation: pulse 0.5s ease-out; }
+@keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.intent-badge { font-size: 12px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,0.95); padding: 4px 12px; border-radius: 14px; border: 2px solid var(--teal); box-shadow: 0 2px 8px var(--shadow); max-width: 280px; text-align: right; }
+.btn { font-family: inherit; font-size: 14px; font-weight: 700; padding: 10px 22px; border-radius: 12px; border: 2px solid; cursor: pointer; transition: transform 0.08s, box-shadow 0.08s, background 0.08s; box-shadow: 0 3px 10px var(--shadow); }
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
+.btn-primary:hover { background: #f08070; box-shadow: 0 5px 16px var(--shadow-strong); }
+.btn-secondary { background: var(--teal); border-color: var(--teal-dark); color: #fff; }
+.btn-secondary:hover { background: #5ec0bb; box-shadow: 0 5px 16px var(--shadow-strong); }
+.btn-ghost { background: transparent; border-color: var(--cream-dark); color: var(--ink); }
+.btn-ghost:hover { background: var(--cream-dark); }
+
+.overlay { position: absolute; inset: 0; background: rgba(253,246,227,0.96); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; gap: 18px; padding: 40px; text-align: center; }
+.overlay.hidden { display: none; }
+.overlay h1 { font-size: 56px; font-weight: 900; letter-spacing: -1px; line-height: 1.1; background: linear-gradient(135deg, var(--coral), var(--plum)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; text-shadow: 0 4px 20px rgba(232,108,90,0.3); }
+.overlay h2 { font-size: 22px; font-weight: 600; color: var(--ink); opacity: 0.85; max-width: 700px; }
+.overlay .subtitle { font-size: 16px; color: var(--ink); opacity: 0.7; max-width: 600px; line-height: 1.5; }
+.card-fan { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin: 10px 0 20px; }
+.card-fan .card { position: static; width: 96px; height: 144px; cursor: default; }
+.card-fan .card .value { font-size: 22px; }
+.card-fan .card .glyph { font-size: 44px; }
+.card-fan .card .suit-name { font-size: 11px; bottom: 28px; }
+.card-fan .card .cost { top: 6px; right: 8px; }
+.card-fan .card .pip { width: 12px; height: 12px; }
+.stats { display: flex; gap: 32px; font-size: 16px; font-weight: 600; color: var(--ink); margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+.stat { display: flex; flex-direction: column; gap: 4px; }
+.stat-label { font-size: 12px; font-weight: 500; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-value { font-size: 22px; font-weight: 800; }
+.stat-value.p1 { color: var(--coral); }
+.stat-value.p2 { color: var(--plum); }
+.stat-value.gold { color: var(--gold); }
+
+.hint-bar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,0.95); padding: 8px 20px; border-radius: 20px; border: 2px solid var(--cream-dark); box-shadow: 0 3px 12px var(--shadow); max-width: 900px; text-align: center; z-index: 20; pointer-events: none; }
+.trick-banner { position: absolute; top: 160px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 800; color: var(--ink); background: rgba(255,255,255,0.98); padding: 12px 28px; border-radius: 16px; border: 2px solid var(--gold); box-shadow: 0 6px 24px var(--shadow-strong); z-index: 15; opacity: 0; pointer-events: none; white-space: nowrap; transition: opacity 0.2s; }
+.trick-banner.show { opacity: 1; }
+.trick-banner.p1 { border-color: var(--coral); }
+.trick-banner.p2 { border-color: var(--plum); }
+.trick-banner.draw { border-color: var(--teal); }
+.ability-pop { position: absolute; top: 300px; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 700; padding: 8px 18px; border-radius: 14px; box-shadow: 0 4px 16px var(--shadow); z-index: 16; opacity: 0; pointer-events: none; animation: popIn 0.6s ease-out forwards; }
+@keyframes popIn { 0% { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.9); } 20% { opacity: 1; transform: translateX(-50%) translateY(-4px) scale(1.05); } 100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+.ability-pop.sun { background: var(--coral); color: #fff; border: 2px solid var(--coral-dark); }
+.ability-pop.tide { background: var(--teal); color: #fff; border: 2px solid var(--teal-dark); }
+.ability-pop.leaf { background: var(--green); color: #fff; border: 2px solid var(--green-dark); }
+.ability-pop.moon { background: var(--plum); color: #fff; border: 2px solid var(--plum-dark); }
+
+.preview-tip { position: absolute; bottom: 220px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,0.98); padding: 8px 16px; border-radius: 12px; border: 2px solid var(--gold); box-shadow: 0 3px 12px var(--shadow); z-index: 12; opacity: 0; pointer-events: none; transition: opacity 0.15s; white-space: nowrap; }
+.preview-tip.show { opacity: 1; }
+
+.confetti { position: absolute; width: 10px; height: 16px; border-radius: 3px; opacity: 0; pointer-events: none; animation: fall 2.5s ease-in forwards; }
+@keyframes fall { 0% { opacity: 1; transform: translateY(-100px) rotate(0deg); } 100% { opacity: 0; transform: translateY(900px) rotate(720deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .card.played, .life-fill, .chain-badge, .ability-pop, .confetti, .trick-banner { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hud">
+    <div class="hud-life">
+      <div class="life-label">You</div>
+      <div class="life-bar" id="life-bar-p1">
+        <div class="life-fill p1" id="life-fill-p1"></div>
+        <div class="life-value" id="life-value-p1">20</div>
+      </div>
+    </div>
+    <div class="hud-center">
+      <div class="round-badge" id="round-badge">Round 1</div>
+      <div class="score-row">
+        <div class="score-item p1" id="score-p1">Tricks: 0</div>
+        <div class="score-item p2" id="score-p2">Tricks: 0</div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="energy-row">
+        <span>Energy</span>
+        <div class="energy-pips" id="energy-pips"></div>
+      </div>
+      <div class="chain-badge" id="chain-badge">Blossom chain x1</div>
+      <div class="intent-badge" id="intent-badge">Rival studies your hand</div>
+    </div>
+  </div>
+
+  <div id="opponent-hand"></div>
+  <div id="table">
+    <div class="table-slot" id="slot-p2"></div>
+    <div class="table-slot" id="slot-p1"></div>
+  </div>
+  <div id="player-hand"></div>
+
+  <div class="trick-banner" id="trick-banner"></div>
+  <div class="preview-tip" id="preview-tip"></div>
+
+  <div class="overlay" id="overlay-title">
+    <h1>Brass &amp; Blossom</h1>
+    <h2>a garden duel of suns and tides</h2>
+    <p class="subtitle">Open hands — read your rival. Sun beats Leaf, Leaf beats Tide, Tide beats Moon, Moon beats Sun. Manage 3 energy/round (banks +1, cap 5). Chain same-suit wins for bonus damage.</p>
+    <div class="card-fan" id="title-fan"></div>
+    <button class="btn btn-primary" id="btn-play">Play</button>
+    <button class="btn btn-ghost" id="btn-rules">How to Play</button>
+  </div>
+
+  <div class="overlay hidden" id="overlay-rules">
+    <h1>How to Play</h1>
+    <div style="text-align:left; max-width:600px; line-height:1.8; font-size:15px; color:var(--ink);">
+      <p><strong>Suits &amp; Cycle:</strong> Sun (coral) beats Leaf, Leaf (green) beats Tide, Tide (teal) beats Moon, Moon (plum) beats Sun. Same suit or no cycle edge: higher value wins. Tie: both take 1 damage.</p>
+      <p><strong>Abilities (on winning a trick):</strong> Sun heals 2 life. Tide draws 1 extra card. Leaf grants a shield (blocks next damage). Moon forces opponent to discard their highest card.</p>
+      <p><strong>Energy:</strong> 3 per round. Cost: 1 (values 1-3), 2 (4-6), 3 (7-9). Unspent energy banks +1 next round (cap 5).</p>
+      <p><strong>Chain:</strong> Win 2 tricks in a row with same suit: +2 damage (x2). Three in a row: +4 (x3).</p>
+      <p><strong>Open Hands:</strong> Both hands face-up. Hover rival's cards to see values. Intent badge shows rival's plan.</p>
+      <p><strong>Controls:</strong> Click card, or arrows/1-5 to pick, Enter to confirm. M to mute. Double-click or Enter again to play.</p>
+    </div>
+    <button class="btn btn-primary" id="btn-rules-close">Back</button>
+  </div>
+
+  <div class="overlay hidden" id="overlay-win">
+    <h1>Victory</h1>
+    <h2>The garden blooms for you</h2>
+    <div class="stats" id="win-stats"></div>
+    <button class="btn btn-primary" id="btn-play-again-win">Play Again</button>
+  </div>
+
+  <div class="overlay hidden" id="overlay-loss">
+    <h1>The garden closes…</h1>
+    <h2>Defeat</h2>
+    <div class="stats" id="loss-stats"></div>
+    <button class="btn btn-secondary" id="btn-play-again-loss">Play Again</button>
+  </div>
+
+  <div class="overlay hidden" id="overlay-stalemate">
+    <h1>Stalemate</h1>
+    <h2>The garden falls silent</h2>
+    <div class="stats" id="stalemate-stats"></div>
+    <button class="btn btn-ghost" id="btn-play-again-stalemate">Play Again</button>
+  </div>
+</div>
+
+<script type="module">
+import './src/main.js';
+</script>
+</body>
+</html>
