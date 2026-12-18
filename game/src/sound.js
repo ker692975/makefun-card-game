@@ -6,6 +6,16 @@ function getCtx() {
   return audioCtx;
 }
 
+async function resumeAudioContext() {
+  const ctx = getCtx();
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+    }
+  }
+}
+
 function playTone(freq, duration, type = 'sine', gainVal = 0.15, startTime = 0) {
   if (muted) return;
   const ctx = getCtx();
@@ -79,10 +89,12 @@ export function toggleMute() {
   muted = !muted;
   const btn = document.getElementById('btn-mute');
   if (btn) btn.textContent = muted ? '🔇' : '🔊';
-  if (!muted && !audioCtx) getCtx();
+  if (!muted) resumeAudioContext();
   return muted;
 }
 
 export function isMuted() {
   return muted;
 }
+
+export { resumeAudioContext };
